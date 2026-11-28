@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String
+  email         String          @unique
+  password      String
+  role          Role            @default(CITIZEN)
+  phone         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  assigned      Complaint[]     @relation("AssignedStaff")
+  complaints    Complaint[]     @relation("CitizenComplaints")
+  statusUpdates StatusHistory[]
+}
+
+model Department {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  description String?
+  createdAt   DateTime    @default(now())
+  complaints  Complaint[]
+}
+
+model Complaint {
+  id            String          @id @default(cuid())
+  uniqueId      String          @unique
+  title         String
+  description   String
+  category      String
+  location      String?
+  imageUrl      String?
+  status        ComplaintStatus @default(PENDING)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  citizenId     String
+  departmentId  String?
+  assignedToId  String?
+  assignedTo    User?           @relation("AssignedStaff", fields: [assignedToId], references: [id])
+  citizen       User            @relation("CitizenComplaints", fields: [citizenId], references: [id])
+  department    Department?     @relation(fields: [departmentId], references: [id])
+  statusHistory StatusHistory[]
+}
+
+model StatusHistory {
+  id          String          @id @default(cuid())
+  status      ComplaintStatus
+  note        String?
+  createdAt   DateTime        @default(now())
+  complaintId String
+  updatedById String
+  complaint   Complaint       @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  updatedBy   User            @relation(fields: [updatedById], references: [id])
+}
+
+enum Role {
+  CITIZEN
+  ADMIN
+  DEPARTMENT
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
